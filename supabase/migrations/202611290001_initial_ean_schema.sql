@@ -61,5 +61,8 @@ create policy "verified institutions public read" on public.ean_institutions for
 create policy "memberships read own" on public.ean_memberships for select to authenticated using(user_id=auth.uid());
 create policy "verification read own" on public.ean_verification_requests for select to authenticated using(user_id=auth.uid());
 create policy "verification create own" on public.ean_verification_requests for insert to authenticated with check(user_id=auth.uid());
+-- Members can submit claims, but cannot self-approve or assign reviewers/status.
+revoke insert on public.ean_verification_requests from authenticated;
+grant insert (user_id, institution_id, claim_type, evidence_reference) on public.ean_verification_requests to authenticated;
 create policy "audit read own actor" on public.ean_audit_events for select to authenticated using(actor_id=auth.uid());
 -- No client-side reviewer/admin policies. Privileged actions require a trusted server.
