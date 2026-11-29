@@ -6,23 +6,26 @@ const clientSecret = process.env.AUTH_OIDC_CLIENT_SECRET;
 
 export const oidcConfigured = Boolean(issuer && clientId && clientSecret);
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: process.env.AUTH_SECRET,
-  trustHost: process.env.AUTH_TRUST_HOST === "true",
-  session: { strategy: "jwt", maxAge: 60 * 60 * 8 },
-  providers: oidcConfigured
+const providers =
+  issuer && clientId && clientSecret
     ? [
         {
           id: "ean-oidc",
           name: "EAN Identity Provider",
-          type: "oidc",
+          type: "oidc" as const,
           issuer,
           clientId,
           clientSecret,
           authorization: { params: { scope: "openid email profile" } },
         },
       ]
-    : [],
+    : [];
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: process.env.AUTH_SECRET,
+  trustHost: process.env.AUTH_TRUST_HOST === "true",
+  session: { strategy: "jwt", maxAge: 60 * 60 * 8 },
+  providers,
   callbacks: {
     async jwt({ token, account, profile }) {
       if (account && profile) {
