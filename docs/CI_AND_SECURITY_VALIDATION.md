@@ -3,12 +3,12 @@
 ## Automated CI
 GitHub Actions validates pushes to `main`, `development`, and `staging`, and pull requests targeting `development` or `staging`. It uses Node.js 22, installs dependencies, runs `npm audit --audit-level=high`, ESLint, and a Next.js production build. CI is a validation gate only; it does not deploy.
 
-## Latest pull request verification — 29 November 2026
-- PR #3 head commit: `1af82549419c2ba4e1adef73dc6607d03ad6da18`.
-- Workflow #128 (`push`) completed successfully.
-- Workflow #129 (`pull_request`) completed successfully.
-- Both runs completed dependency installation, dependency security audit, ESLint, and Next.js production build successfully.
-- This confirms source-level CI only. It does not prove live Google OAuth, database integration, authorization, or UAT.
+## Latest CI verification — 29 November 2026
+- Workflow #128 (`push`) and #129 (`pull_request`) passed on commit `1af82549419c2ba4e1adef73dc6607d03ad6da18`.
+- Workflow #134 passed on commit `f525192a7ba3a69360258951a8b3d63f758438b2`.
+- The successful runs completed dependency installation, `npm audit --audit-level=high`, ESLint, and Next.js production build.
+- The current PR head is newer than workflow #134; its CI run must be checked separately before treating the latest head as green.
+- CI validates source/build only. It does not prove live Google OAuth, production-like authorization, or UAT.
 - Earlier CI failures from ESLint ESM import resolution, flat-config compatibility, root Auth.js module aliasing, and Auth.js session type collision were corrected in subsequent commits.
 
 ## Database security model
@@ -37,13 +37,18 @@ GitHub Actions validates pushes to `main`, `development`, and `staging`, and pul
 - The six EAN tables, supporting indexes, and timestamp triggers are present on `development` and `staging`.
 - The six EAN tables are absent from `production`; production remains an empty release boundary.
 - The `ean_app` role exists on Development and Staging.
-- A read-only privilege inspection found the current database role has broader grants than the current application path needs (including reads and selected writes on membership/verification/audit tables). Migration `202611290003_runtime_privilege_alignment.sql` has been added to Development to revoke those broader grants and restore only current-path privileges. It has not yet been applied to either shared branch.
-- The privilege alignment migration must be tested on a disposable branch, then applied to Development and Staging only after explicit operational approval.
+- A read-only privilege inspection found broader column-level SELECT/INSERT/UPDATE grants than the current application path needs.
+- Migration `202611290003_runtime_privilege_alignment.sql` was tested on isolated Neon branch `ean-pr3-security-test-20261129`, not on shared Development/Staging.
+- On that test branch, the tested grant set allowed SELECT on `ean_users` and `ean_profiles`, identity INSERT on approved `ean_users` columns, and profile INSERT on `ean_profiles.user_id`.
+- Negative tests confirmed `ean_app` was denied SELECT on institutions, memberships, verification requests, and audit events; denied account-status UPDATE; denied academic-ID UPDATE; and denied INSERT into membership and verification tables.
+- Synthetic test account/profile rows were deleted after testing. Shared Development and Staging remain unchanged by this privilege-alignment test.
+- The corrected migration explicitly revokes both table-level and column-level privileges before regranting the minimum required set.
+- Do not apply the migration to shared Development or Staging until the database operator approves it. Never apply it to Production under this runbook.
 - Neon branch protection could not be enabled on the current plan; the Neon branch records are unprotected.
 - GitHub branch protection has been configured through repository Settings for `main` and `staging`; screenshot confirmation was provided in the project conversation.
 
 ## Remaining validation
-- Review and test migration `202611290003_runtime_privilege_alignment.sql` on a disposable branch; verify positive and negative privilege cases.
+- Re-run the corrected migration file on a fresh disposable branch using the exact committed SQL, then verify positive and negative privilege cases.
 - Confirm the current Google Workspace primary domain and configure OAuth web clients separately for Development and Staging.
 - Configure server-only secrets in each approved runtime; do not commit credentials or send client secrets in chat.
 - Obtain the actual Development/Staging hostnames and register exact callback URLs.
