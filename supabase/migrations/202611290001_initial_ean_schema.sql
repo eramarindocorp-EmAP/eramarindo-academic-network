@@ -51,6 +51,9 @@ alter table public.ean_audit_events enable row level security;
 
 create policy "profiles read own" on public.ean_profiles for select to authenticated using(id=auth.uid());
 create policy "profiles insert own" on public.ean_profiles for insert to authenticated with check(id=auth.uid());
+-- Restrict self-service profile creation to non-authoritative fields only.
+revoke insert on public.ean_profiles from authenticated;
+grant insert (id, display_name, headline, locale) on public.ean_profiles to authenticated;
 create policy "profiles update own" on public.ean_profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
 revoke update on public.ean_profiles from authenticated;
 grant update(display_name,headline,locale) on public.ean_profiles to authenticated;
