@@ -18,7 +18,7 @@ The GitHub Actions workflow runs on pushes and pull requests targeting developme
 - The follow-up CI result has not yet been confirmed. Do not treat lint, build, or dependency audit as passed until a new run completes successfully.
 
 ## Manual validation still required
-- Apply the migration to a disposable Supabase/PostgreSQL project.
+- Apply the migration to a disposable Neon PostgreSQL project.
 - Test that user A cannot read or mutate user B's profile, memberships, or verification requests.
 - Test that users cannot write academic_id or verification status during INSERT or UPDATE.
 - Test institution visibility rules and reviewer authorization.
