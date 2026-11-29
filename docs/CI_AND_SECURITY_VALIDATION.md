@@ -20,3 +20,7 @@ The GitHub Actions workflow runs on pushes and pull requests targeting developme
 
 ## Current limitation
 The repository has not yet completed an npm install, lint, build, Supabase migration test, or penetration test. GitHub Actions will provide the first reproducible CI result after the workflow is pushed.
+
+
+## Workflow correction
+The npm cache option is intentionally omitted until a package lockfile is committed. This prevents setup-node from failing before dependency installation. The workflow remains build/test only and has no deployment job.
