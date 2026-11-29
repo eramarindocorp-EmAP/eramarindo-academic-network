@@ -2,7 +2,7 @@ name: EAN CI
 
 on:
   push:
-    branches: [development, staging]
+    branches: [main, development, staging]
   pull_request:
     branches: [development, staging]
 
