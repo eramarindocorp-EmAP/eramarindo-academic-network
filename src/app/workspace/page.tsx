@@ -19,15 +19,7 @@ async function provisionEanUser(): Promise<EanUser> {
   const displayName = session.user?.name ?? "";
   const emailVerified = session.user?.emailVerified === true;
 
-  await dbQuery(
-    `insert into public.ean_users
-      (oidc_issuer, oidc_subject, email, email_verified, display_name, locale)
-     values ($1, $2, $3, $4, $5, 'id')
-     on conflict (oidc_issuer, oidc_subject) do nothing`,
-    [issuer, subject, email, emailVerified, displayName],
-  );
-
-  const result = await dbQuery<EanUser>(
+  const lookup = () => dbQuery<EanUser>(
     `select id, email, display_name, status
        from public.ean_users
       where oidc_issuer = $1 and oidc_subject = $2
@@ -35,7 +27,23 @@ async function provisionEanUser(): Promise<EanUser> {
     [issuer, subject],
   );
 
-  const user = result.rows[0];
+  let user = (await lookup()).rows[0];
+
+  // Invitation-only by default. Enable self-service only for a controlled test environment.
+  if (!user) {
+    if (process.env.EAN_ALLOW_SELF_SERVICE_SIGNUP !== "true") {
+      throw new Error("EAN account has not been provisioned.");
+    }
+
+    await dbQuery(
+      `insert into public.ean_users
+        (oidc_issuer, oidc_subject, email, email_verified, display_name, locale)
+       values ($1, $2, $3, $4, $5, 'id')
+       on conflict (oidc_issuer, oidc_subject) do nothing`,
+      [issuer, subject, email, emailVerified, displayName],
+    );
+    user = (await lookup()).rows[0];
+  }
   if (!user || user.status !== "active") {
     throw new Error("EAN account is unavailable or suspended.");
   }
