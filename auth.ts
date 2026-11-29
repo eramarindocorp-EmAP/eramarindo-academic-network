@@ -39,7 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = typeof token.eanSubject === "string" ? token.eanSubject : token.sub ?? "";
         session.user.issuer = typeof token.eanIssuer === "string" ? token.eanIssuer : "";
-        session.user.emailVerified = token.eanEmailVerified === true;
+        session.user.oidcEmailVerified = token.eanEmailVerified === true;
       }
       return session;
     },
