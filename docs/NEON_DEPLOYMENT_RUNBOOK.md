@@ -16,7 +16,7 @@ Run migrations against Development first, validate, then Staging. Do not apply m
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 3. `db/migrations/202611290003_runtime_privilege_alignment.sql`
 
-Migration 003 is a privilege-tightening migration. Test it on a disposable Neon branch first. It revokes broader legacy/table and column grants from `ean_app`, then grants only SELECT on `ean_users` and `ean_profiles`, INSERT on the approved identity columns of `ean_users`, and INSERT on `ean_profiles.user_id`. Do not apply it to shared Development or Staging until the disposable-branch checks pass and the database operator approves the change. Never apply it to Production under this runbook.
+Migration 003 is a privilege-tightening migration. It revokes table-level and column-level grants from `ean_app`, then grants only SELECT on `ean_users` and `ean_profiles`, INSERT on approved identity columns of `ean_users`, and INSERT on `ean_profiles.user_id`. It was exercised on isolated Neon branch `ean-pr3-security-test-20261129`; positive account/profile inserts succeeded and negative authorization checks were denied as expected. The exact corrected committed migration must be re-run on a fresh disposable branch before applying to shared Development or Staging. Obtain database-operator approval before shared-branch application. Never apply it to Production under this runbook.
 
 The runtime role must be provisioned separately. The web application must use `ean_app`, never the migration owner. Do not place owner credentials in the web runtime.
 
@@ -62,7 +62,8 @@ Set server-side values only in the selected Development or Staging runtime. Neve
 - [ ] Google Workspace administrator confirms `eramarindo.com` is the verified hosted domain expected in Google's ID token.
 - [ ] Confirm the deployment points to the correct Neon branch and database.
 - [ ] Confirm the web runtime uses `ean_app`, not `neondb_owner`.
-- [ ] Test migration 003 on a disposable branch and verify the final role grants.
+- [ ] Re-run the corrected committed migration on a fresh disposable branch and verify final grants.
+- [ ] Obtain explicit database-operator approval before applying migration 003 to shared Development and Staging.
 - [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
 - [ ] Confirm the Google OAuth client and exact redirect URI for each environment.
 - [ ] Test successful login for an active invited Workspace account.
