@@ -14,7 +14,7 @@ GitHub Actions runs on pushes and pull requests targeting development or staging
 
 ## CI findings and remediation — 29 November 2026
 - A previous install completed on Node.js 22 but lint failed because the flat-config import omitted an explicit `.js` extension.
-- A subsequent run confirmed the ESM import path but failed because the imported Next.js config is a single object, not an iterable array. The configuration was corrected to include the object directly.
+- A subsequent run cleared dependency audit (0 vulnerabilities) but lint failed because the legacy Next.js shareable config uses `extends`, which ESLint 9 flat config rejects. The configuration now uses `FlatCompat` to translate the Next.js Core Web Vitals preset; a new CI run must confirm lint and build.
 - That run reported 2 dependency advisories (1 moderate, 1 high) in transitive PostCSS. The project now overrides PostCSS to patched 8.5.34; the next CI run must confirm the advisory is cleared. The workflow runs `npm audit --audit-level=high` as an explicit gate.
 - Next.js and React packages were upgraded to patched maintenance releases. The latest lint, audit, and build result remains pending a fresh workflow run.
 
