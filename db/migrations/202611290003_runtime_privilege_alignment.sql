@@ -29,16 +29,17 @@ revoke all privileges (id, user_id, institution_id, claim_type, evidence_referen
 revoke all privileges (id, actor_id, action, target_type, target_id, metadata, created_at)
   on table public.ean_audit_events from ean_app;
 
--- The current lookup selects these six ean_users columns only.
+-- Account lookup reads only the exact columns used by the server query.
 grant select (id, oidc_issuer, oidc_subject, email, display_name, status)
   on public.ean_users to ean_app;
 
--- Controlled onboarding writes only verified OIDC identity attributes.
+-- ON CONFLICT (oidc_issuer, oidc_subject) requires SELECT on the conflict key.
 grant insert (oidc_issuer, oidc_subject, email, email_verified, display_name, locale)
   on public.ean_users to ean_app;
 
--- Profile creation uses only user_id; academic attributes remain protected.
-grant insert (user_id)
+-- Profile upsert uses ON CONFLICT (user_id), so only that key is readable.
+-- Academic attributes remain inaccessible to the runtime role.
+grant select (user_id), insert (user_id)
   on public.ean_profiles to ean_app;
 
 commit;
