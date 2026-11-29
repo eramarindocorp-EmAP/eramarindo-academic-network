@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signIn } from "@/auth";
 import { oidcConfigured } from "@/auth";
 
@@ -26,7 +27,7 @@ export default function SignInPage() {
             No sign-in provider is enabled until those values are supplied.
           </div>
         )}
-        <a href="/">Return to public overview</a>
+        <Link href="/">Return to public overview</Link>
       </section>
     </main>
   );
