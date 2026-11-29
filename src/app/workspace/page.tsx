@@ -47,6 +47,14 @@ async function provisionEanUser(): Promise<EanUser> {
   if (!user || user.status !== "active") {
     throw new Error("EAN account is unavailable or suspended.");
   }
+
+  await dbQuery(
+    `insert into public.ean_profiles (user_id)
+     values ($1)
+     on conflict (user_id) do nothing`,
+    [user.id],
+  );
+
   return user;
 }
 
