@@ -16,7 +16,7 @@ Run migrations against Development first, validate, then Staging. Do not apply m
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 3. `db/migrations/202611290003_runtime_privilege_alignment.sql`
 
-Migration 003 is a privilege-tightening migration. It revokes table-level and column-level grants from `ean_app`, then grants only SELECT on `ean_users` and `ean_profiles`, INSERT on approved identity columns of `ean_users`, and INSERT on `ean_profiles.user_id`. It was exercised on isolated Neon branch `ean-pr3-security-test-20261129`; positive account/profile inserts succeeded and negative authorization checks were denied as expected. The exact corrected committed migration must be re-run on a fresh disposable branch before applying to shared Development or Staging. Obtain database-operator approval before shared-branch application. Never apply it to Production under this runbook.
+Migration 003 revokes table-level and column-level grants from `ean_app`. The current code requires SELECT only on the six account-lookup columns of `ean_users`; it does not require SELECT on `ean_profiles`. The migration grants identity INSERT on approved `ean_users` columns and INSERT on `ean_profiles.user_id` only. The exact current version is being validated on an isolated Neon branch. Do not apply it to shared Development or Staging until positive/negative checks pass and the database operator approves the change. Never apply it to Production under this runbook.
 
 The runtime role must be provisioned separately. The web application must use `ean_app`, never the migration owner. Do not place owner credentials in the web runtime.
 
@@ -24,7 +24,7 @@ The runtime role must be provisioned separately. The web application must use `e
 
 EAN's selected Workspace hosted domain is `eramarindo.com`. Auth.js uses the built-in Google provider. The application requires a verified Google email and an exact match between Google's hosted-domain (`hd`) claim and `AUTH_GOOGLE_HD=eramarindo.com`. The authorization `hd` parameter is only a sign-in hint; the server-side claim check is the enforcement control. Invitation-only account provisioning remains enabled.
 
-**Important domain prerequisite:** The Google Workspace administrator must confirm that `eramarindo.com` is the organization's verified primary Workspace domain (or change the configured value to the actual hosted domain expected in Google's ID token). This repository setting does not itself prove domain ownership or Workspace administration.
+**Important domain prerequisite:** The Google Workspace administrator must confirm that `eramarindo.com` is the organization's verified hosted domain (or change the configured value to the actual hosted domain expected in Google's ID token). This repository setting does not itself prove domain ownership or Workspace administration.
 
 ### Google Cloud Console setup
 1. Use an organization-controlled Google Cloud project and confirm the Google Workspace administrator authorizes the application.
@@ -59,10 +59,10 @@ Set server-side values only in the selected Development or Staging runtime. Neve
 - `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_HD`: per-environment Google Workspace configuration.
 
 ## Verification checklist
-- [ ] Google Workspace administrator confirms `eramarindo.com` is the verified hosted domain expected in Google's ID token.
+- [ ] Google Workspace administrator confirms `eramarindo.com` is the hosted domain expected in Google's ID token.
 - [ ] Confirm the deployment points to the correct Neon branch and database.
 - [ ] Confirm the web runtime uses `ean_app`, not `neondb_owner`.
-- [ ] Re-run the corrected committed migration on a fresh disposable branch and verify final grants.
+- [ ] Complete positive and negative checks for the current migration on an isolated branch.
 - [ ] Obtain explicit database-operator approval before applying migration 003 to shared Development and Staging.
 - [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
 - [ ] Confirm the Google OAuth client and exact redirect URI for each environment.
