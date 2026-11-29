@@ -16,7 +16,7 @@ Run migrations against Development first, validate, then Staging. Do not apply m
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 3. `db/migrations/202611290003_runtime_privilege_alignment.sql`
 
-Migration 003 revokes table-level and column-level grants from `ean_app`. The current code requires SELECT only on the six account-lookup columns of `ean_users`; it does not require SELECT on `ean_profiles`. The migration grants identity INSERT on approved `ean_users` columns and INSERT on `ean_profiles.user_id` only. The exact current version is being validated on an isolated Neon branch. Do not apply it to shared Development or Staging until positive/negative checks pass and the database operator approves the change. Never apply it to Production under this runbook.
+Migration 003 revokes table-level and column-level grants from `ean_app`. It grants SELECT only on the six account-lookup columns of `ean_users`; it grants identity INSERT on approved `ean_users` columns; and it grants SELECT plus INSERT on `ean_profiles.user_id` only, because the profile upsert uses `ON CONFLICT (user_id) DO NOTHING`. It grants no SELECT on academic profile attributes. Test the exact committed migration on a disposable Neon branch and verify the allowed lookup/upsert path and denied privileged operations. Do not apply it to shared Development or Staging until checks pass and the database operator approves. Never apply it to Production under this runbook.
 
 The runtime role must be provisioned separately. The web application must use `ean_app`, never the migration owner. Do not place owner credentials in the web runtime.
 
@@ -62,7 +62,7 @@ Set server-side values only in the selected Development or Staging runtime. Neve
 - [ ] Google Workspace administrator confirms `eramarindo.com` is the hosted domain expected in Google's ID token.
 - [ ] Confirm the deployment points to the correct Neon branch and database.
 - [ ] Confirm the web runtime uses `ean_app`, not `neondb_owner`.
-- [ ] Complete positive and negative checks for the current migration on an isolated branch.
+- [ ] Test migration 003 on a disposable branch, including profile `ON CONFLICT (user_id)` and denied protected writes.
 - [ ] Obtain explicit database-operator approval before applying migration 003 to shared Development and Staging.
 - [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
 - [ ] Confirm the Google OAuth client and exact redirect URI for each environment.
