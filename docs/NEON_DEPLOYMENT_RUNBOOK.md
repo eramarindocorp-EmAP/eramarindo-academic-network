@@ -10,66 +10,51 @@
 Neon project: eramarindo-academic-network (AWS Singapore, PostgreSQL 18).
 
 ## Migration order
-Run migrations against Development first, validate, then Staging. Do not apply migrations to Production as part of this runbook.
+Run migrations against Development first, validate, then Staging. Do not apply migrations to Production.
 
 1. `db/migrations/202611290001_initial_ean_schema.sql`
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 3. `db/migrations/202611290003_runtime_privilege_alignment.sql`
 
-Migration 003 revokes table-level and column-level grants from `ean_app`. It grants SELECT only on the six account-lookup columns of `ean_users`; identity INSERT on approved `ean_users` columns; and SELECT plus INSERT on `ean_profiles.user_id` only, because the profile upsert uses `ON CONFLICT (user_id) DO NOTHING`. It grants no SELECT on academic profile attributes. The exact committed migration was tested on isolated Neon branch `ean-pr3-final-migration-uat-20261129`: account insert with conflict handling, account lookup, profile upsert, and repeat upsert succeeded; protected account-status and academic-profile updates and membership/verification inserts were denied. Shared Development, Staging, and Production were not changed by the test. Obtain database-operator approval before applying migration 003 to shared Development or Staging. Never apply it to Production under this runbook.
+Migration 003 revokes table-level and column-level grants from `ean_app`. It grants SELECT only on the six account-lookup columns of `ean_users`; identity INSERT on approved `ean_users` columns; and SELECT plus INSERT on `ean_profiles.user_id` only, because profile creation uses `ON CONFLICT (user_id) DO NOTHING`. It grants no SELECT on academic profile attributes. The exact current migration statements were tested on isolated Neon branch `ean-pr3-final-migration-uat-20261129`: user insert with OIDC conflict handling, account lookup, profile upsert, and repeat upsert succeeded; protected account-status and academic-profile updates and membership/verification inserts were denied. Shared Development, Staging, and Production were not changed. Obtain database-operator approval before applying migration 003 to shared Development or Staging. Never apply it to Production under this runbook.
 
-The runtime role must be provisioned separately. The web application must use `ean_app`, never the migration owner. Do not place owner credentials in the web runtime.
+The web application must use `ean_app`, never the migration owner. Keep migration credentials outside the web runtime.
 
 ## Google Workspace OIDC — Auth.js
+EAN's selected Workspace hosted domain is `eramarindo.com`. Auth.js requires a verified Google email and an exact match of Google's hosted-domain (`hd`) claim against `AUTH_GOOGLE_HD=eramarindo.com`. The authorization `hd` parameter is only a sign-in hint; the server-side claim check is the enforcement control. Invitation-only provisioning remains enabled.
 
-EAN's selected Workspace hosted domain is `eramarindo.com`. Auth.js uses the built-in Google provider. The application requires a verified Google email and an exact match between Google's hosted-domain (`hd`) claim and `AUTH_GOOGLE_HD=eramarindo.com`. The authorization `hd` parameter is only a sign-in hint; the server-side claim check is the enforcement control. Invitation-only account provisioning remains enabled.
-
-**Important domain prerequisite:** The Google Workspace administrator must confirm that `eramarindo.com` is the organization's verified hosted domain (or change the configured value to the actual hosted domain expected in Google's ID token). This repository setting does not itself prove domain ownership or Workspace administration.
+The Google Workspace administrator must confirm that `eramarindo.com` is the organization's verified hosted domain expected in Google's ID token. The repository setting does not prove domain ownership or Workspace administration.
 
 ### Google Cloud Console setup
-1. Use an organization-controlled Google Cloud project and confirm the Google Workspace administrator authorizes the application.
-2. Configure the OAuth consent screen / Google Auth Platform branding, audience, data access, and test users as appropriate for the Workspace policy.
-3. Create OAuth Client IDs of type Web application. Use separate OAuth clients for Development and Staging; do not reuse credentials between environments.
-4. Add the exact Authorized redirect URI for each environment:
-   - Local development: `http://localhost:3000/api/auth/callback/google`
-   - Development hosted preview: `https://<approved-development-host>/api/auth/callback/google` (only if used)
+1. Use an organization-controlled Google Cloud project and obtain Workspace administrator authorization.
+2. Configure OAuth consent/Google Auth Platform branding, audience, data access, and test users as required by Workspace policy.
+3. Create separate OAuth Client IDs of type Web application for Development and Staging.
+4. Register exact redirect URIs:
+   - Local: `http://localhost:3000/api/auth/callback/google`
+   - Development: `https://<approved-development-host>/api/auth/callback/google` (if hosted)
    - Staging: `https://<approved-staging-host>/api/auth/callback/google`
-5. Register exact authorized JavaScript origins where required by the Google console. Do not use wildcard redirect URIs.
-6. Set `AUTH_GOOGLE_HD=eramarindo.com` in both Development and Staging, only after the Workspace administrator confirms this is the hosted domain expected in Google's ID token.
-7. Do not paste client secrets into GitHub source, issues, chat, or client-side variables.
+5. Register exact authorized JavaScript origins where required; do not use wildcard redirect URIs.
+6. Set `AUTH_GOOGLE_HD=eramarindo.com` only after the Workspace administrator confirms the domain.
+7. Never paste client secrets into GitHub source, issues, or chat.
 
-### Auth.js environment variables
+### Runtime environment variables
 Configure separately in each isolated runtime:
-- `AUTH_SECRET`: unique, cryptographically random secret of at least 32 characters per environment.
-- `AUTH_GOOGLE_ID`: OAuth Client ID for that environment.
-- `AUTH_GOOGLE_SECRET`: OAuth Client Secret for that environment.
-- `AUTH_GOOGLE_HD=eramarindo.com`: approved Workspace hosted domain, without @.
-- `AUTH_TRUST_HOST`: only set to true when required by the trusted hosting platform/reverse proxy.
-- `DATABASE_URL`: that environment's Neon connection string using the least-privilege `ean_app` role.
+- `AUTH_SECRET`: unique random secret per environment.
+- `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`: per-environment OAuth client credentials.
+- `AUTH_GOOGLE_HD=eramarindo.com`: approved hosted domain.
+- `DATABASE_URL`: correct Neon branch/database using `ean_app`.
 - `EAN_ALLOW_SELF_SERVICE_SIGNUP=false`: keep disabled.
+- `AUTH_TRUST_HOST`: set only when required by the trusted host/reverse proxy.
 
-The Google callback path is `/api/auth/callback/google`. Google redirect URI matching is exact. The application fails closed when any required Google setting is missing, when the email is not verified, or when the hosted-domain claim does not match the configured Workspace domain.
-
-## Application secrets
-Set server-side values only in the selected Development or Staging runtime. Never commit values or prefix secrets with `NEXT_PUBLIC_`.
-
-- `DATABASE_URL`: Neon Development or Staging connection string using the `ean_app` runtime role and the `ean` database.
-- `DATABASE_MIGRATION_URL`: owner/migration connection string. Keep outside the web runtime; use only for controlled migrations.
-- `AUTH_SECRET`: per-environment Auth.js secret.
-- `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_HD`: per-environment Google Workspace configuration.
-
-## Verification checklist
-- [ ] Obtain explicit database-operator approval before applying migration 003 to shared Development and Staging.
-- [ ] Confirm the deployment points to the correct Neon branch and database and uses `ean_app`.
-- [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
-- [ ] Workspace administrator confirms `eramarindo.com` is the hosted domain expected in Google's ID token.
-- [ ] Configure separate Google OAuth clients and exact redirect URIs for Development and Staging.
+## Remaining verification
+- [ ] Database operator approves migration 003 for shared Development and Staging.
+- [ ] Verify Development/Staging runtime points to the correct Neon branch and uses `ean_app`.
+- [ ] Verify `/api/health/database` returns 200 without exposing connection details.
+- [ ] Workspace administrator confirms the domain; configure separate OAuth clients and secrets.
 - [ ] Test successful login for an active invited Workspace account.
-- [ ] Test denial for unverified email, a different Workspace domain, personal Google accounts, and unknown EAN accounts.
-- [ ] Confirm session expiry and sign-out.
-- [ ] Test cross-user and cross-institution authorization at every protected API before those APIs are enabled.
-- [ ] Test backup/restore and migration rollback in a disposable test branch.
-- [ ] Complete UAT and obtain release-owner approval.
+- [ ] Test denial for unverified email, personal Google account, mismatched domain, and unknown EAN account.
+- [ ] Test session expiry, sign-out, tenant isolation, and reviewer authorization.
+- [ ] Complete secret scanning, independent security review, backup/restore, rollback tests, and UAT.
 
 ## Release safety
-No Production schema migration, Production credentials, Production DNS, or Production deployment is authorized by this runbook. Obtain separate written approval from the deployment owner after security, privacy/legal, operations, finance, and UAT sign-off.
+No Production schema migration, credentials, DNS, or deployment is authorized. Obtain separate written approvals from security, privacy/legal, operations, finance, product owner, and deployment owner before release.
