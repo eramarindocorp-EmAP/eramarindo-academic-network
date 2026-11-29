@@ -16,7 +16,7 @@ Modular monolith; managed email; server-side authorization; least privilege; dat
 
 ## Database and authorization
 - Neon PostgreSQL is the system of record.
-- OIDC issuer + subject map to an internal immutable EAN user UUID.
+- OIDC issuer + subject map to an internal immutable EAN user UUID. Onboarding is invitation-only by default; self-service account creation is disabled unless explicitly enabled for an isolated test environment.
 - Browser requests never connect directly to PostgreSQL.
 - A dedicated application runtime role receives only required table/column privileges; migration owner credentials are never used by the web runtime.
 - Authorization is enforced in trusted server handlers and service modules on every request, with institution-scoped role checks and audit events.
