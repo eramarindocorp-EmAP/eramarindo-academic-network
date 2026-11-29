@@ -19,9 +19,10 @@ GitHub Actions runs on pushes and pull requests targeting development or staging
 - Next.js and React packages were upgraded to patched maintenance releases. The latest lint, audit, and build result remains pending a fresh workflow run.
 
 ## Manual validation still required
-- Provision an isolated Neon development/staging project.
-- Apply the PostgreSQL migration and verify every table, index, and trigger.
-- Create separate migration-owner and runtime database roles with least-privilege grants.
+- Neon project `eramarindo-academic-network` is provisioned in AWS Singapore (PostgreSQL 18); `production`, `development`, and `staging` branches and `ean` databases exist.
+- Initial schema is applied and verified on `development`: 6 tables, supporting indexes, and timestamp triggers.
+- `ean_app` runtime role on `development` was reduced to read-only table access plus narrowly scoped column inserts/updates; no DELETE, academic ID edits, or verification decision updates.
+- Staging schema/role grants and production release credentials remain pending; do not treat these branches as production-ready.
 - Test cross-user isolation, institution-level role boundaries, and reviewer authorization at the API layer.
 - Test that users cannot self-assign academic IDs, verification status, or reviewer decisions.
 - Run secret scanning, dependency review, security review, and backup/restore testing.
