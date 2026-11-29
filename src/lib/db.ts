@@ -1,3 +1,4 @@
+import "server-only";
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 let pool: Pool | undefined;
@@ -7,10 +8,6 @@ let pool: Pool | undefined;
  * Never import this module from a Client Component or expose DATABASE_URL.
  */
 export function getDbPool(): Pool {
-  if (typeof window !== "undefined") {
-    throw new Error("Database access is server-only.");
-  }
-
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not configured.");
