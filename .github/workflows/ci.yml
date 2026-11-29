@@ -2,7 +2,7 @@ name: EAN CI
 
 on:
   push:
-    branches: [development, staging]
+    branches: [main, development, staging]
   pull_request:
     branches: [development, staging]
 
@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Build

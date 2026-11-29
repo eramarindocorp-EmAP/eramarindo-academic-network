@@ -13,7 +13,7 @@ const metrics = [
 ];
 export default function Home() {
  return <main className="shell"><aside className="sidebar"><div className="brand"><b>ERAMARINDO</b><small>ACADEMIC NETWORK</small></div><p>WORKSPACE</p>{["Overview","Academic Members","Institutions","Verification Queue","Credentials","Integrations","Security & Audit"].map((x,i)=><div className={i===0?"nav active":"nav"} key={x}>{x}</div>)}<small className="motto">ONE GATE · ONE STANDARD · ONE COMMAND</small></aside>
- <section className="main"><header><div><small>ERAMARINDO ACADEMIC NETWORK</small><h1>Institutional Overview</h1></div><span>Platform Admin · Demo</span></header>
+ <section className="main"><header><div><small>ERAMARINDO ACADEMIC NETWORK</small><h1>Institutional Overview</h1></div><a className="signin-link" href="/sign-in">Sign in to EAN</a></header>
  <div className="notice"><b>STAGING BLUEPRINT</b> All figures are illustrative demo data. Live verification and administrative actions are disabled.</div>
  <section className="hero"><small>ACADEMIC ECOSYSTEM</small><h2>Building a trusted network<br/>for knowledge and progress.</h2><p>One connected platform for academic identity, institutional trust, and collaboration.</p><strong>EAN · 25 PILOT INSTITUTIONS</strong></section>
  <h3>Network at a glance</h3><div className="metrics">{metrics.map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.note}</span></article>)}</div>
