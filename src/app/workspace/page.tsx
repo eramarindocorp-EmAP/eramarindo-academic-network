@@ -17,7 +17,7 @@ async function provisionEanUser(): Promise<EanUser> {
   }
 
   const displayName = session.user?.name ?? "";
-  const emailVerified = session.user?.emailVerified === true;
+  const emailVerified = session.user?.oidcEmailVerified === true;
 
   const lookup = () => dbQuery<EanUser>(
     `select id, email, display_name, status
