@@ -29,7 +29,7 @@ Modular monolith; managed email; server-side authorization; least privilege; dat
 Browser is untrusted. Public configuration only in browser bundles. Database, OIDC, email, storage and signing secrets stay server-side. Verification decisions require trusted staff roles, institution scope, and audit logs. Evidence files are private. Institution administrators cannot inspect mailbox content.
 
 ## Planned topology
-dev.eracademic.id is restricted development preview; staging.eracademic.id is restricted staging with synthetic/approved pilot data; eracademic.id is reserved for production and remains disconnected until release approval. Neon is the selected PostgreSQL provider; project provisioning is pending account-side resolution. Vercel remains a hosting candidate, not provisioned. Managed email sandbox pending vendor approval.
+dev.eracademic.id is restricted development preview; staging.eracademic.id is restricted staging with synthetic/approved pilot data; eracademic.id is reserved for production and remains disconnected until release approval. Neon is provisioned for EAN in AWS Singapore (project `eramarindo-academic-network`, PostgreSQL 18). Branches `production`, `development`, and `staging` exist. Database `ean` exists on all three branches; the initial schema is applied to `development` only. Vercel remains a hosting candidate, not provisioned. Managed email sandbox pending vendor approval.
 
 ## Security controls
 OIDC Authorization Code + PKCE; MFA for privileged users; secure cookies; server-side authorization; least-privilege PostgreSQL roles; parameterized queries; rate limiting; private evidence storage; malware scanning; secrets manager/rotation; tamper-evident audit export; tested backup/restore; incident response.
