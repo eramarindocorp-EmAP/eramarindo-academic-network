@@ -12,7 +12,8 @@
     "next": "15.5.29",
     "react": "19.1.10",
     "react-dom": "19.1.10",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "next-auth": "5.0.0-beta.32"
   },
   "devDependencies": {
     "@types/node": "22.18.6",
