@@ -16,7 +16,7 @@ Run migrations against Development first, validate, then Staging. Do not apply m
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 3. `db/migrations/202611290003_runtime_privilege_alignment.sql`
 
-Migration 003 revokes table-level and column-level grants from `ean_app`. It grants SELECT only on the six account-lookup columns of `ean_users`; it grants identity INSERT on approved `ean_users` columns; and it grants SELECT plus INSERT on `ean_profiles.user_id` only, because the profile upsert uses `ON CONFLICT (user_id) DO NOTHING`. It grants no SELECT on academic profile attributes. Test the exact committed migration on a disposable Neon branch and verify the allowed lookup/upsert path and denied privileged operations. Do not apply it to shared Development or Staging until checks pass and the database operator approves. Never apply it to Production under this runbook.
+Migration 003 revokes table-level and column-level grants from `ean_app`. It grants SELECT only on the six account-lookup columns of `ean_users`; identity INSERT on approved `ean_users` columns; and SELECT plus INSERT on `ean_profiles.user_id` only, because the profile upsert uses `ON CONFLICT (user_id) DO NOTHING`. It grants no SELECT on academic profile attributes. The exact committed migration was tested on isolated Neon branch `ean-pr3-final-migration-uat-20261129`: account insert with conflict handling, account lookup, profile upsert, and repeat upsert succeeded; protected account-status and academic-profile updates and membership/verification inserts were denied. Shared Development, Staging, and Production were not changed by the test. Obtain database-operator approval before applying migration 003 to shared Development or Staging. Never apply it to Production under this runbook.
 
 The runtime role must be provisioned separately. The web application must use `ean_app`, never the migration owner. Do not place owner credentials in the web runtime.
 
@@ -59,18 +59,14 @@ Set server-side values only in the selected Development or Staging runtime. Neve
 - `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_HD`: per-environment Google Workspace configuration.
 
 ## Verification checklist
-- [ ] Google Workspace administrator confirms `eramarindo.com` is the hosted domain expected in Google's ID token.
-- [ ] Confirm the deployment points to the correct Neon branch and database.
-- [ ] Confirm the web runtime uses `ean_app`, not `neondb_owner`.
-- [ ] Test migration 003 on a disposable branch, including profile `ON CONFLICT (user_id)` and denied protected writes.
 - [ ] Obtain explicit database-operator approval before applying migration 003 to shared Development and Staging.
+- [ ] Confirm the deployment points to the correct Neon branch and database and uses `ean_app`.
 - [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
-- [ ] Confirm the Google OAuth client and exact redirect URI for each environment.
+- [ ] Workspace administrator confirms `eramarindo.com` is the hosted domain expected in Google's ID token.
+- [ ] Configure separate Google OAuth clients and exact redirect URIs for Development and Staging.
 - [ ] Test successful login for an active invited Workspace account.
-- [ ] Test denial for an unverified email, a different Workspace domain, and a personal Google account.
-- [ ] Test denial for unknown users while invitation-only mode is active.
+- [ ] Test denial for unverified email, a different Workspace domain, personal Google accounts, and unknown EAN accounts.
 - [ ] Confirm session expiry and sign-out.
-- [ ] Confirm the runtime role cannot set user status, academic IDs, verification decisions, reviewer assignments, or write to membership/verification tables.
 - [ ] Test cross-user and cross-institution authorization at every protected API before those APIs are enabled.
 - [ ] Test backup/restore and migration rollback in a disposable test branch.
 - [ ] Complete UAT and obtain release-owner approval.
