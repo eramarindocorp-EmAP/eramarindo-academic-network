@@ -1,29 +1,31 @@
 # CI and Security Validation
 
 ## Automated CI
-The GitHub Actions workflow runs on pushes and pull requests targeting development or staging. It installs dependencies with Node.js 22, runs ESLint, and creates a Next.js production build. CI is a validation gate, not a production deployment workflow. There is no deployment job.
+GitHub Actions runs on pushes and pull requests targeting development or staging. It installs dependencies with Node.js 22, runs `npm audit --audit-level=high`, ESLint, and a Next.js production build. CI is a validation gate only; there is no deployment job.
 
-## Database security notes
-- Authenticated users may create their own profile using only id, display_name, headline, and locale.
-- Authenticated users may update only display_name, headline, and locale.
-- academic_id, identity_status, and academic_status are not self-service writable.
-- No client-side reviewer/admin decision policies are granted.
-- Verification and audit mutations must be implemented through a trusted server-side authorization layer with audit logging.
+## Database security model
+- Neon PostgreSQL is accessed only from trusted server-side application code.
+- The browser never receives a PostgreSQL connection string or connects directly to the database.
+- OIDC issuer and subject map to an internal EAN user UUID.
+- Each API request must enforce user status, institution scope, and role authorization on the server.
+- A dedicated runtime database role must receive least-privilege grants; the migration owner role is never used by the application.
+- Verification status, academic identifiers, reviewer assignments, and decisions can only be changed through authorized server workflows with audit logging.
+- No Supabase Auth, Supabase RLS, or Supabase client SDK is used.
 
 ## CI findings and remediation — 29 November 2026
-- Dependency installation completed successfully on Node.js 22.
-- The first lint run failed because the flat-config import omitted the explicit .js extension required by Node's ESM resolver.
-- The package install log also reported 3 dependency advisories (2 high, 1 critical) and warned that the previous Next.js 15.5.6 release was vulnerable.
-- Follow-up draft PR #3 updates Next.js and eslint-config-next to 15.5.29, React and React DOM to 19.1.10, and corrects the ESLint import path.
-- The follow-up CI result has not yet been confirmed. Do not treat lint, build, or dependency audit as passed until a new run completes successfully.
+- A previous install completed on Node.js 22 but lint failed because the flat-config import omitted an explicit `.js` extension.
+- A subsequent run confirmed the ESM import path but failed because the imported Next.js config is a single object, not an iterable array. The configuration was corrected to include the object directly.
+- That run reported 2 dependency advisories (1 moderate, 1 high); the new CI workflow now runs `npm audit --audit-level=high` as an explicit gate.
+- Next.js and React packages were upgraded to patched maintenance releases. The latest lint, audit, and build result remains pending a fresh workflow run.
 
 ## Manual validation still required
-- Apply the migration to a disposable Neon PostgreSQL project.
-- Test that user A cannot read or mutate user B's profile, memberships, or verification requests.
-- Test that users cannot write academic_id or verification status during INSERT or UPDATE.
-- Test institution visibility rules and reviewer authorization.
-- Run a fresh dependency audit, secret scan, and security review.
-- Confirm migration rollback and backup/restore procedure.
+- Provision an isolated Neon development/staging project.
+- Apply the PostgreSQL migration and verify every table, index, and trigger.
+- Create separate migration-owner and runtime database roles with least-privilege grants.
+- Test cross-user isolation, institution-level role boundaries, and reviewer authorization at the API layer.
+- Test that users cannot self-assign academic IDs, verification status, or reviewer decisions.
+- Run secret scanning, dependency review, security review, and backup/restore testing.
+- Confirm migration rollback and incident response procedures.
 
-## Workflow correction
-The npm cache option is intentionally omitted until a package lockfile is committed. The workflow uses npm install and remains build/test only.
+## Release control
+Development uses synthetic data. Staging uses restricted approved data and separate secrets. Production deployment remains blocked pending security, legal/privacy, operations, finance, product-owner, and explicit deployment-owner approval.
