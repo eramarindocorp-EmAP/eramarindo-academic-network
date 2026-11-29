@@ -25,4 +25,4 @@ Use Node.js 22+. Copy .env.example to .env.local, populate server-only settings,
 Never expose database, email, OIDC, storage, or signing credentials in client-side code. Production is blocked pending product, legal/privacy, security, vendor, domain, pilot, finance, rollback, and explicit deployment approvals.
 
 ## Not yet activated
-No production database, live mailbox provisioning, production DNS, production deployment, government credential validation, payment processing, or real academic data. Dashboard figures are illustrative.
+Neon PostgreSQL is provisioned in AWS Singapore with `production`, `development`, and `staging` branches. The initial EAN schema is applied to `development` only; staging and production are not released. No live mailbox provisioning, production DNS, production deployment, government credential validation, payment processing, or real academic data. Dashboard figures are illustrative.
