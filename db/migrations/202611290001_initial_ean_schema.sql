@@ -24,8 +24,9 @@ create table public.ean_users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (oidc_issuer, oidc_subject),
-  unique (lower(email))
 );
+
+create unique index ean_users_email_lower_idx on public.ean_users (lower(email));
 
 create table public.ean_profiles (
   user_id uuid primary key references public.ean_users(id) on delete cascade,
