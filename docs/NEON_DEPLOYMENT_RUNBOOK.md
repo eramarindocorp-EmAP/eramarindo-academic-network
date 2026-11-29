@@ -15,31 +15,53 @@ Run migrations against development first, validate, then staging. Do not apply m
 1. `db/migrations/202611290001_initial_ean_schema.sql`
 2. `db/migrations/202611290002_runtime_onboarding_grants.sql`
 
-The first migration creates the EAN tables, enums, indexes, and updated-at triggers. The second grants the `ean_app` role only the identity/profile insert columns required by the controlled onboarding flow.
+The first migration creates the EAN tables, enums, indexes, and updated-at triggers. The second migration grants the `ean_app` role only the identity/profile insert columns required by the controlled onboarding flow.
+
+## Google Workspace OIDC — Auth.js
+
+EAN uses the Auth.js built-in Google provider with the Google OpenID Connect issuer. The application requires a verified Google email and an exact match between the signed Google `hd` hosted-domain claim and `AUTH_GOOGLE_HD`. The authorization `hd` parameter is only a sign-in hint; the server-side claim check is the enforcement control. Invitation-only account provisioning remains enabled.
+
+### Google Cloud Console setup
+1. Use an organization-controlled Google Cloud project and confirm the Google Workspace administrator authorizes the application.
+2. Configure the OAuth consent screen / Google Auth Platform branding, audience, data access, and test users as appropriate for the Workspace policy.
+3. Create OAuth Client IDs of type **Web application**. Use separate OAuth clients for Development and Staging; do not reuse credentials between environments.
+4. Add the exact Authorized redirect URI for each environment:
+   - Local development: `http://localhost:3000/api/auth/callback/google`
+   - Development hosted preview: `https://<approved-development-host>/api/auth/callback/google` (only if used)
+   - Staging: `https://<approved-staging-host>/api/auth/callback/google`
+5. Register exact authorized JavaScript origins where required by the Google console. Do not use wildcard redirect URIs.
+6. Record the Workspace primary domain (for example, `example.edu`) for `AUTH_GOOGLE_HD`. The domain must be the verified Workspace hosted domain expected in Google's signed ID token.
+7. Do not paste client secrets into GitHub source, issues, chat, or client-side variables.
+
+### Auth.js environment variables
+Configure separately in each isolated runtime:
+- `AUTH_SECRET`: unique, cryptographically random secret of at least 32 characters per environment.
+- `AUTH_GOOGLE_ID`: OAuth Client ID for that environment.
+- `AUTH_GOOGLE_SECRET`: OAuth Client Secret for that environment.
+- `AUTH_GOOGLE_HD`: approved Workspace primary domain, without `@`.
+- `AUTH_TRUST_HOST`: only set to `true` when required by the trusted hosting platform/reverse proxy.
+- `DATABASE_URL`: that environment's Neon connection string using the least-privilege `ean_app` role.
+- `EAN_ALLOW_SELF_SERVICE_SIGNUP=false`: keep disabled.
+
+The Google callback path is `/api/auth/callback/google`. Google redirect URI matching is exact. The application fails closed when any required Google setting is missing, when the email is not verified, or when the signed `hd` claim does not match the configured Workspace domain.
 
 ## Application secrets
-Set these as server-side environment variables in the selected deployment platform. Never commit values or prefix secrets with `NEXT_PUBLIC_`.
+Set server-side values only in the selected development or staging runtime. Never commit values or prefix secrets with `NEXT_PUBLIC_`.
 
 - `DATABASE_URL`: Neon development or staging connection string using the `ean_app` runtime role and the `ean` database.
 - `DATABASE_MIGRATION_URL`: owner/migration connection string. Keep outside the web runtime; use only for controlled migrations.
-- `AUTH_SECRET`: randomly generated high-entropy Auth.js secret.
-- `AUTH_OIDC_ISSUER`: exact issuer URL from the approved identity provider.
-- `AUTH_OIDC_CLIENT_ID` and `AUTH_OIDC_CLIENT_SECRET`: provider application credentials.
-- `EAN_ALLOW_SELF_SERVICE_SIGNUP=false`: keep disabled. Enable only in an isolated test environment after security approval.
-- `AUTH_TRUST_HOST`: leave unset unless deployment runs behind a trusted reverse proxy and the platform requires it.
-
-## OIDC callback registration
-Local: `http://localhost:3000/api/auth/callback/ean-oidc`
-Staging: `https://<approved-staging-host>/api/auth/callback/ean-oidc`
-
-Use exact registered redirect URIs. Do not enable a provider until issuer metadata, MFA policy, allowed domains/tenants, logout behavior, and account lifecycle have been reviewed.
+- `AUTH_SECRET`: per-environment Auth.js secret.
+- `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_HD`: per-environment Google Workspace configuration.
 
 ## Verification checklist
 - [ ] Confirm the deployment points to the correct Neon branch and database.
 - [ ] Confirm the web runtime uses `ean_app`, not `neondb_owner`.
 - [ ] Confirm `/api/health/database` returns 200 without disclosing connection details.
-- [ ] Confirm OIDC sign-in, callback, session expiry, and sign-out.
-- [ ] Confirm unknown users are denied when invitation-only mode is active.
+- [ ] Confirm the Google OAuth client and exact redirect URI for each environment.
+- [ ] Test successful login for an active invited Workspace account.
+- [ ] Test denial for an unverified email, a different Workspace domain, and a personal Google account.
+- [ ] Test denial for unknown users while invitation-only mode is active.
+- [ ] Confirm session expiry and sign-out.
 - [ ] Confirm the runtime role cannot set user status, academic IDs, verification decisions, or delete audit events.
 - [ ] Test cross-user and cross-institution authorization at every protected API.
 - [ ] Test backup/restore and migration rollback in a disposable test branch.
