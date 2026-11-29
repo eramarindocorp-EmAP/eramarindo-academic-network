@@ -1,7 +1,7 @@
 import nextVitals from "eslint-config-next/core-web-vitals.js";
 
 export default [
-  ...nextVitals,
+  nextVitals,
   {
     ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
   },
