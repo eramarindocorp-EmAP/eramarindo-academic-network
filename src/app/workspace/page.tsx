@@ -19,6 +19,11 @@ async function provisionEanUser(): Promise<EanUser> {
   const displayName = session.user?.name ?? "";
   const emailVerified = session.user?.oidcEmailVerified === true;
 
+  // EAN requires a verified email claim before provisioning or granting workspace access.
+  if (!emailVerified) {
+    throw new Error("The identity provider has not verified this email address.");
+  }
+
   const lookup = () => dbQuery<EanUser>(
     `select id, email, display_name, status
        from public.ean_users
