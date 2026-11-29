@@ -6,7 +6,7 @@ Modular monolith; managed email; server-side authorization; least privilege; dat
 
 ## Components
 1. Web: Next.js App Router and TypeScript.
-2. Identity: external OIDC provider using Authorization Code + PKCE; MFA for privileged users.
+2. Identity: Auth.js (NextAuth v5, pinned beta.32) with a configurable generic OIDC provider using Authorization Code + PKCE; provider is disabled until issuer/client credentials are configured. MFA policy is enforced by the selected identity provider for privileged users.
 3. API: Next.js route handlers; all database access is server-side.
 4. Database: Neon managed PostgreSQL. No Supabase services or client SDK.
 5. Evidence: private object storage, signed URLs, malware scanning.
@@ -32,7 +32,7 @@ Browser is untrusted. Public configuration only in browser bundles. Database, OI
 dev.eracademic.id is restricted development preview; staging.eracademic.id is restricted staging with synthetic/approved pilot data; eracademic.id is reserved for production and remains disconnected until release approval. Neon is provisioned for EAN in AWS Singapore (project `eramarindo-academic-network`, PostgreSQL 18). Branches `production`, `development`, and `staging` exist. Database `ean` exists on all three branches; the initial schema and least-privilege runtime grants are applied to `development` and `staging`. Production remains empty and reserved for a separately approved release. Vercel remains a hosting candidate, not provisioned. Managed email sandbox pending vendor approval.
 
 ## Security controls
-OIDC Authorization Code + PKCE; MFA for privileged users; secure cookies; server-side authorization; least-privilege PostgreSQL roles; parameterized queries; rate limiting; private evidence storage; malware scanning; secrets manager/rotation; tamper-evident audit export; tested backup/restore; incident response.
+Auth.js OIDC Authorization Code + PKCE; 8-hour JWT session; secure cookies; MFA policy at the identity provider; server-side authorization; least-privilege PostgreSQL roles; parameterized queries; rate limiting; private evidence storage; malware scanning; secrets manager/rotation; tamper-evident audit export; tested backup/restore; incident response.
 
 ## Managed email requirements
 SPF/DKIM/DMARC; mailbox lifecycle API if real inboxes are promised; bounce/abuse handling; DPA/subprocessor transparency; export/termination; regional data-transfer assessment. Transactional email API is not equivalent to a hosted mailbox service.
