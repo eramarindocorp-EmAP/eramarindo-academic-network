@@ -5,7 +5,7 @@ declare module "next-auth" {
     user: {
       id: string;
       issuer: string;
-      emailVerified: boolean;
+      oidcEmailVerified: boolean;
       name?: string | null;
       email?: string | null;
       image?: string | null;
